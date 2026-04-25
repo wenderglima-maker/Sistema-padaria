@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Venda - Padaria</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f6f1e8;
+      color: #2b2118;
+    }
+    header {
+      background: linear-gradient(135deg, #8b4a1f, #d8943c);
+      color: white;
+      padding: 18px 14px;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      box-shadow: 0 3px 10px rgba(0,0,0,.18);
+    }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 5px 0 0; font-size: 13px; opacity: .95; }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 12px;
+      background: #fff5e8;
+      position: sticky;
+      top: 77px;
+      z-index: 4;
+      border-bottom: 1px solid #ead7bd;
+    }
+    .tabs button, .btn {
+      border: none;
+      padding: 11px 10px;
+      border-radius: 12px;
+      background: #fff;
+      color: #3a2515;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 7px rgba(0,0,0,.1);
+    }
+    .tabs button.active { background: #8b4a1f; color: white; }
+    main { padding: 14px; max-width: 1100px; margin: auto; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 3px 12px rgba(0,0,0,.08);
+    }
+    .grid { display: grid; gap: 12px; }
+    .grid-2 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    label { font-size: 13px; font-weight: bold; display: block; margin-bottom: 5px; }
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #d7c1a6;
+      font-size: 15px;
+      background: #fffdf9;
+    }
+    .btn-primary { background: #8b4a1f; color: white; }
+    .btn-green { background: #227a41; color: white; }
+    .btn-red { background: #b33125; color: white; }
+    .btn-blue { background: #265b9f; color: white; }
+    .btn-small { padding: 8px 10px; border-radius: 9px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid #eee0ce; text-align: left; }
+    th { background: #fff3e2; }
+    .right { text-align: right; }
+    .center { text-align: center; }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .summary .box {
+      background: white;
+      border-radius: 15px;
+      padding: 14px;
+      box-shadow: 0 3px 10px rgba(0,0,0,.08);
+    }
+    .summary strong { display: block; font-size: 20px; margin-top: 5px; color: #8b4a1f; }
+    .low { color: #b33125; font-weight: bold; }
+    .ok { color: #227a41; font-weight: bold; }
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 0;
+      border-bottom: 1px solid #eee0ce;
+      align-items: center;
+    }
+    .muted { color: #6f6256; font-size: 13px; }
+    .actions { display: flex; gap: 7px; flex-wrap: wrap; }
+    .notice {
+      background: #fff2cf;
+      border-left: 5px solid #d8943c;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 760px) {
+      header h1 { font-size: 19px; }
+      .tabs { grid-template-columns: repeat(2, 1fr); top: 70px; }
+      .grid-2, .grid-3, .summary { grid-template-columns: 1fr; }
+      table { font-size: 12px; }
+      th, td { padding: 8px 5px; }
+      main { padding: 10px; }
+    }
+    @media (min-width: 761px) {
+      .tabs { grid-template-columns: repeat(5, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🥖 Sistema de Venda - Padaria</h1>
+    <p>Vendas, estoque e relatórios simples para celular e PC</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" onclick="showTab('vendas', this)">Vendas</button>
+    <button onclick="showTab('produtos', this)">Produtos</button>
+    <button onclick="showTab('estoque', this)">Estoque</button>
+    <button onclick="showTab('materiaPrima', this)">Matéria-prima</button>
+    <button onclick="showTab('relatorios', this)">Relatórios</button>
+  </nav>
+
+  <main>
+    <section id="vendas" class="section active">
+      <div class="summary">
+        <div class="box">Vendas hoje<strong id="vendasHoje">R$ 0,00</strong></div>
+        <div class="box">Itens vendidos hoje<strong id="itensHoje">0</strong></div>
+        <div class="box">Produtos cadastrados<strong id="totalProdutos">0</strong></div>
+      </div>
+
+      <div class="card">
+        <h2>Nova venda</h2>
+        <div class="grid grid-3">
+          <div>
+            <label>Produto</label>
+            <select id="produtoVenda"></select>
+          </div>
+          <div>
+            <label>Quantidade</label>
+            <input id="qtdVenda" type="number" min="1" value="1" />
+          </div>
+          <div>
+            <label>Pagamento</label>
+            <select id="pagamentoVenda">
+              <option>Dinheiro</option>
+              <option>Pix</option>
+              <option>Cartão débito</option>
+              <option>Cartão crédito</option>
+            </select>
+          </div>
+        </div>
+        <br />
+        <button class="btn btn-primary" onclick="adicionarCarrinho()">Adicionar ao carrinho</button>
+      </div>
+
+      <div class="card">
+        <h2>Carrinho</h2>
+        <div id="carrinhoLista" class="muted">Nenhum item no carrinho.</div>
+        <h3 class="right">Total: <span id="totalCarrinho">R$ 0,00</span></h3>
+        <div class="actions">
+          <button class="btn btn-green" onclick="finalizarVenda()">Finalizar venda</button>
+          <button class="btn btn-red" onclick="limparCarrinho()">Limpar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Últimas vendas</h2>
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Data</th><th>Itens</th><th>Pagamento</th><th class="right">Total</th></tr></thead>
+            <tbody id="ultimasVendas"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="produtos" class="section">
+      <div class="card">
+        <h2>Cadastrar produto</h2>
+        <div class="grid grid-3">
+          <div><label>Nome</label><input id="nomeProduto" placeholder="Ex: Pão francês" /></div>
+          <div><label>Preço de venda</label><input id="precoProduto" type="number" step="0.01" placeholder="0,00" /></div>
+          <div><label>Estoque inicial</label><input id="estoqueProduto" type="number" step="1" placeholder="0" /></div>
+        </div>
+        <br />
+        <button class="btn btn-primary" onclick="salvarProduto()">Salvar produto</button>
+      </div>
+
+      <div class="card">
+        <h2>Produtos cadastrados</h2>
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Produto</th><th class="right">Preço</th><th class="center">Estoque</th><th>Ações</th></tr></thead>
+            <tbody id="listaProdutos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="estoque" class="section">
+      <div class="notice">Produtos com estoque menor ou igual a 5 aparecem em alerta vermelho.</div>
+      <div class="card">
+        <h2>Entrada manual de estoque</h2>
+        <div class="grid grid-2">
+          <div><label>Produto</label><select id="produtoEstoque"></select></div>
+          <div><label>Quantidade a adicionar</label><input id="qtdEstoque" type="number" min="1" value="1" /></div>
+        </div>
+        <br />
+        <button class="btn btn-blue" onclick="adicionarEstoque()">Adicionar estoque</button>
+      </div>
+      <div class="card">
+        <h2>Controle de estoque</h2>
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Produto</th><th class="right">Preço</th><th class="center">Estoque</th><th>Status</th></tr></thead>
+            <tbody id="tabelaEstoque"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="materiaPrima" class="section">
+      <div class="summary">
+        <div class="box">Insumos cadastrados<strong id="totalInsumos">0</strong></div>
+        <div class="box">Alertas de estoque<strong id="alertasInsumos">0</strong></div>
+        <div class="box">Valor estimado<strong id="valorInsumos">R$ 0,00</strong></div>
+      </div>
+
+      <div class="notice">Use esta aba para controlar farinha, fermento, açúcar, sal, ovos, leite, margarina e outros insumos da produção.</div>
+
+      <div class="card">
+        <h2>Cadastrar matéria-prima</h2>
+        <div class="grid grid-3">
+          <div><label>Nome do insumo</label><input id="nomeInsumo" placeholder="Ex: Farinha de trigo" /></div>
+          <div><label>Unidade</label><select id="unidadeInsumo"><option>kg</option><option>g</option><option>L</option><option>ml</option><option>un</option><option>pacote</option><option>saco</option></select></div>
+          <div><label>Estoque atual</label><input id="estoqueInsumo" type="number" step="0.01" placeholder="0" /></div>
+          <div><label>Estoque mínimo</label><input id="minimoInsumo" type="number" step="0.01" placeholder="Ex: 5" /></div>
+          <div><label>Custo por unidade</label><input id="custoInsumo" type="number" step="0.01" placeholder="0,00" /></div>
+        </div>
+        <br />
+        <button class="btn btn-primary" onclick="salvarInsumo()">Salvar matéria-prima</button>
+      </div>
+
+      <div class="card">
+        <h2>Entrada ou baixa de matéria-prima</h2>
+        <div class="grid grid-3">
+          <div><label>Insumo</label><select id="insumoMovimento"></select></div>
+          <div><label>Quantidade</label><input id="qtdInsumoMovimento" type="number" step="0.01" min="0" value="1" /></div>
+          <div><label>Tipo</label><select id="tipoInsumoMovimento"><option value="entrada">Entrada / compra</option><option value="baixa">Baixa / uso na produção</option><option value="perda">Perda / descarte</option></select></div>
+        </div>
+        <br />
+        <button class="btn btn-blue" onclick="movimentarInsumo()">Registrar movimento</button>
+      </div>
+
+      <div class="card">
+        <h2>Estoque de matéria-prima</h2>
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Insumo</th><th>Un.</th><th class="center">Atual</th><th class="center">Mínimo</th><th class="right">Custo un.</th><th class="right">Valor estoque</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody id="tabelaInsumos"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Últimos movimentos de matéria-prima</h2>
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Data</th><th>Insumo</th><th>Tipo</th><th class="center">Qtd</th></tr></thead>
+            <tbody id="historicoInsumos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="relatorios" class="section">
+      <div class="summary">
+        <div class="box">Total do dia<strong id="relDiaTotal">R$ 0,00</strong></div>
+        <div class="box">Total do mês<strong id="relMesTotal">R$ 0,00</strong></div>
+        <div class="box">Vendas no mês<strong id="relMesQtd">0</strong></div>
+      </div>
+      <div class="card">
+        <h2>Relatório diário</h2>
+        <input id="dataRelatorio" type="date" onchange="render()" />
+        <br /><br />
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Hora</th><th>Itens</th><th>Pagamento</th><th class="right">Total</th></tr></thead>
+            <tbody id="relatorioDiario"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Resumo por produto no mês</h2>
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Produto</th><th class="center">Qtd vendida</th><th class="right">Faturamento</th></tr></thead>
+            <tbody id="resumoProdutosMes"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Backup dos dados</h2>
+        <div class="actions">
+          <button class="btn btn-blue" onclick="exportarDados()">Exportar backup</button>
+          <button class="btn btn-red" onclick="apagarTudo()">Apagar tudo</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const moeda = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const hojeISO = () => new Date().toISOString().slice(0,10);
+    const dataHora = () => new Date().toISOString();
+
+    let produtos = JSON.parse(localStorage.getItem('padaria_produtos') || '[]');
+    let vendas = JSON.parse(localStorage.getItem('padaria_vendas') || '[]');
+    let insumos = JSON.parse(localStorage.getItem('padaria_insumos') || '[]');
+    let movimentosInsumos = JSON.parse(localStorage.getItem('padaria_movimentos_insumos') || '[]');
+    let carrinho = [];
+
+    if (!localStorage.getItem('padaria_iniciado')) {
+      produtos = [
+        { id: crypto.randomUUID(), nome: 'Pão francês', preco: 0.80, estoque: 100 },
+        { id: crypto.randomUUID(), nome: 'Pão de queijo', preco: 2.50, estoque: 40 },
+        { id: crypto.randomUUID(), nome: 'Café pequeno', preco: 3.00, estoque: 50 },
+        { id: crypto.randomUUID(), nome: 'Bolo fatia', preco: 6.00, estoque: 20 }
+      ];
+      insumos = [
+        { id: crypto.randomUUID(), nome: 'Farinha de trigo', unidade: 'kg', estoque: 25, minimo: 5, custo: 4.50 },
+        { id: crypto.randomUUID(), nome: 'Fermento biológico', unidade: 'kg', estoque: 2, minimo: 1, custo: 28.00 },
+        { id: crypto.randomUUID(), nome: 'Açúcar', unidade: 'kg', estoque: 10, minimo: 3, custo: 4.20 },
+        { id: crypto.randomUUID(), nome: 'Ovos', unidade: 'un', estoque: 60, minimo: 20, custo: 0.70 }
+      ];
+      localStorage.setItem('padaria_iniciado', 'sim');
+      salvar();
+    }
+
+    document.getElementById('dataRelatorio').value = hojeISO();
+
+    function salvar() {
+      localStorage.setItem('padaria_produtos', JSON.stringify(produtos));
+      localStorage.setItem('padaria_vendas', JSON.stringify(vendas));
+      localStorage.setItem('padaria_insumos', JSON.stringify(insumos));
+      localStorage.setItem('padaria_movimentos_insumos', JSON.stringify(movimentosInsumos));
+    }
+
+    function showTab(id, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+      render();
+    }
+
+    function salvarProduto() {
+      const nome = document.getElementById('nomeProduto').value.trim();
+      const preco = parseFloat(document.getElementById('precoProduto').value);
+      const estoque = parseInt(document.getElementById('estoqueProduto').value || 0);
+
+      if (!nome || isNaN(preco) || preco <= 0) return alert('Informe nome e preço válido.');
+
+      produtos.push({ id: crypto.randomUUID(), nome, preco, estoque });
+      document.getElementById('nomeProduto').value = '';
+      document.getElementById('precoProduto').value = '';
+      document.getElementById('estoqueProduto').value = '';
+      salvar();
+      render();
+    }
+
+    function excluirProduto(id) {
+      if (!confirm('Excluir este produto?')) return;
+      produtos = produtos.filter(p => p.id !== id);
+      salvar();
+      render();
+    }
+
+    function editarProduto(id) {
+      const p = produtos.find(x => x.id === id);
+      const nome = prompt('Nome do produto:', p.nome);
+      if (!nome) return;
+      const preco = parseFloat(prompt('Preço de venda:', p.preco));
+      if (isNaN(preco) || preco <= 0) return alert('Preço inválido.');
+      p.nome = nome.trim();
+      p.preco = preco;
+      salvar();
+      render();
+    }
+
+    function adicionarCarrinho() {
+      const id = document.getElementById('produtoVenda').value;
+      const qtd = parseInt(document.getElementById('qtdVenda').value || 1);
+      const p = produtos.find(x => x.id === id);
+      if (!p) return alert('Cadastre um produto primeiro.');
+      if (qtd <= 0) return alert('Quantidade inválida.');
+      if (p.estoque < qtd) return alert('Estoque insuficiente. Estoque atual: ' + p.estoque);
+
+      const item = carrinho.find(i => i.id === id);
+      if (item) item.qtd += qtd;
+      else carrinho.push({ id: p.id, nome: p.nome, preco: p.preco, qtd });
+      renderCarrinho();
+    }
+
+    function removerCarrinho(id) {
+      carrinho = carrinho.filter(i => i.id !== id);
+      renderCarrinho();
+    }
+
+    function limparCarrinho() {
+      carrinho = [];
+      renderCarrinho();
+    }
+
+    function finalizarVenda() {
+      if (!carrinho.length) return alert('Carrinho vazio.');
+
+      for (const item of carrinho) {
+        const p = produtos.find(x => x.id === item.id);
+        if (!p || p.estoque < item.qtd) return alert('Estoque insuficiente para ' + item.nome);
+      }
+
+      carrinho.forEach(item => {
+        const p = produtos.find(x => x.id === item.id);
+        p.estoque -= item.qtd;
+      });
+
+      const total = carrinho.reduce((s, i) => s + i.preco * i.qtd, 0);
+      vendas.push({
+        id: crypto.randomUUID(),
+        data: dataHora(),
+        pagamento: document.getElementById('pagamentoVenda').value,
+        itens: carrinho.map(i => ({...i})),
+        total
+      });
+      carrinho = [];
+      salvar();
+      render();
+      alert('Venda finalizada com sucesso!');
+    }
+
+    function adicionarEstoque() {
+      const id = document.getElementById('produtoEstoque').value;
+      const qtd = parseInt(document.getElementById('qtdEstoque').value || 0);
+      const p = produtos.find(x => x.id === id);
+      if (!p || qtd <= 0) return alert('Produto ou quantidade inválida.');
+      p.estoque += qtd;
+      salvar();
+      render();
+    }
+
+    function renderSelects() {
+      const opts = produtos.map(p => `<option value="${p.id}">${p.nome} - ${moeda(p.preco)} | Est: ${p.estoque}</option>`).join('');
+      document.getElementById('produtoVenda').innerHTML = opts;
+      document.getElementById('produtoEstoque').innerHTML = opts;
+    }
+
+    function renderProdutos() {
+      document.getElementById('listaProdutos').innerHTML = produtos.map(p => `
+        <tr>
+          <td>${p.nome}</td>
+          <td class="right">${moeda(p.preco)}</td>
+          <td class="center">${p.estoque}</td>
+          <td>
+            <button class="btn btn-small btn-blue" onclick="editarProduto('${p.id}')">Editar</button>
+            <button class="btn btn-small btn-red" onclick="excluirProduto('${p.id}')">Excluir</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="4">Nenhum produto cadastrado.</td></tr>';
+    }
+
+    function renderEstoque() {
+      document.getElementById('tabelaEstoque').innerHTML = produtos.map(p => `
+        <tr>
+          <td>${p.nome}</td>
+          <td class="right">${moeda(p.preco)}</td>
+          <td class="center">${p.estoque}</td>
+          <td class="${p.estoque <= 5 ? 'low' : 'ok'}">${p.estoque <= 5 ? 'Baixo' : 'OK'}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="4">Nenhum produto cadastrado.</td></tr>';
+    }
+
+    function renderCarrinho() {
+      const div = document.getElementById('carrinhoLista');
+      if (!carrinho.length) {
+        div.innerHTML = 'Nenhum item no carrinho.';
+      } else {
+        div.innerHTML = carrinho.map(i => `
+          <div class="cart-item">
+            <div><b>${i.nome}</b><br><span class="muted">${i.qtd} x ${moeda(i.preco)}</span></div>
+            <div><b>${moeda(i.qtd * i.preco)}</b> <button class="btn btn-small btn-red" onclick="removerCarrinho('${i.id}')">X</button></div>
+          </div>
+        `).join('');
+      }
+      document.getElementById('totalCarrinho').textContent = moeda(carrinho.reduce((s, i) => s + i.preco * i.qtd, 0));
+    }
+
+    function renderResumoTopo() {
+      const hoje = hojeISO();
+      const vendasHojeArr = vendas.filter(v => v.data.slice(0,10) === hoje);
+      document.getElementById('vendasHoje').textContent = moeda(vendasHojeArr.reduce((s, v) => s + v.total, 0));
+      document.getElementById('itensHoje').textContent = vendasHojeArr.reduce((s, v) => s + v.itens.reduce((a, i) => a + i.qtd, 0), 0);
+      document.getElementById('totalProdutos').textContent = produtos.length;
+    }
+
+    function renderUltimasVendas() {
+      const linhas = [...vendas].reverse().slice(0,10).map(v => `
+        <tr>
+          <td>${new Date(v.data).toLocaleString('pt-BR')}</td>
+          <td>${v.itens.map(i => `${i.qtd}x ${i.nome}`).join(', ')}</td>
+          <td>${v.pagamento}</td>
+          <td class="right">${moeda(v.total)}</td>
+        </tr>
+      `).join('');
+      document.getElementById('ultimasVendas').innerHTML = linhas || '<tr><td colspan="4">Nenhuma venda registrada.</td></tr>';
+    }
+
+    function salvarInsumo() {
+      const nome = document.getElementById('nomeInsumo').value.trim();
+      const unidade = document.getElementById('unidadeInsumo').value;
+      const estoque = parseFloat(document.getElementById('estoqueInsumo').value || 0);
+      const minimo = parseFloat(document.getElementById('minimoInsumo').value || 0);
+      const custo = parseFloat(document.getElementById('custoInsumo').value || 0);
+
+      if (!nome) return alert('Informe o nome da matéria-prima.');
+      if (isNaN(estoque) || estoque < 0 || isNaN(minimo) || minimo < 0 || isNaN(custo) || custo < 0) return alert('Confira estoque, mínimo e custo.');
+
+      insumos.push({ id: crypto.randomUUID(), nome, unidade, estoque, minimo, custo });
+      document.getElementById('nomeInsumo').value = '';
+      document.getElementById('estoqueInsumo').value = '';
+      document.getElementById('minimoInsumo').value = '';
+      document.getElementById('custoInsumo').value = '';
+      salvar();
+      render();
+    }
+
+    function editarInsumo(id) {
+      const i = insumos.find(x => x.id === id);
+      const nome = prompt('Nome do insumo:', i.nome);
+      if (!nome) return;
+      const unidade = prompt('Unidade (kg, g, L, ml, un, pacote, saco):', i.unidade) || i.unidade;
+      const minimo = parseFloat(prompt('Estoque mínimo:', i.minimo));
+      const custo = parseFloat(prompt('Custo por unidade:', i.custo));
+      if (isNaN(minimo) || minimo < 0 || isNaN(custo) || custo < 0) return alert('Valores inválidos.');
+      i.nome = nome.trim();
+      i.unidade = unidade.trim();
+      i.minimo = minimo;
+      i.custo = custo;
+      salvar();
+      render();
+    }
+
+    function excluirInsumo(id) {
+      if (!confirm('Excluir esta matéria-prima?')) return;
+      insumos = insumos.filter(i => i.id !== id);
+      salvar();
+      render();
+    }
+
+    function movimentarInsumo() {
+      const id = document.getElementById('insumoMovimento').value;
+      const qtd = parseFloat(document.getElementById('qtdInsumoMovimento').value || 0);
+      const tipo = document.getElementById('tipoInsumoMovimento').value;
+      const insumo = insumos.find(i => i.id === id);
+      if (!insumo || qtd <= 0) return alert('Informe insumo e quantidade válida.');
+      if ((tipo === 'baixa' || tipo === 'perda') && insumo.estoque < qtd) return alert('Estoque insuficiente. Atual: ' + insumo.estoque + ' ' + insumo.unidade);
+
+      if (tipo === 'entrada') insumo.estoque += qtd;
+      else insumo.estoque -= qtd;
+
+      movimentosInsumos.push({ id: crypto.randomUUID(), data: dataHora(), insumo: insumo.nome, unidade: insumo.unidade, qtd, tipo });
+      salvar();
+      render();
+    }
+
+    function renderInsumos() {
+      const select = document.getElementById('insumoMovimento');
+      if (select) select.innerHTML = insumos.map(i => `<option value="${i.id}">${i.nome} - ${i.estoque} ${i.unidade}</option>`).join('');
+
+      const totalValor = insumos.reduce((s, i) => s + (Number(i.estoque) * Number(i.custo)), 0);
+      const alertas = insumos.filter(i => Number(i.estoque) <= Number(i.minimo)).length;
+      document.getElementById('totalInsumos').textContent = insumos.length;
+      document.getElementById('alertasInsumos').textContent = alertas;
+      document.getElementById('valorInsumos').textContent = moeda(totalValor);
+
+      document.getElementById('tabelaInsumos').innerHTML = insumos.map(i => {
+        const baixo = Number(i.estoque) <= Number(i.minimo);
+        return `<tr>
+          <td>${i.nome}</td>
+          <td>${i.unidade}</td>
+          <td class="center">${i.estoque}</td>
+          <td class="center">${i.minimo}</td>
+          <td class="right">${moeda(i.custo)}</td>
+          <td class="right">${moeda(i.estoque * i.custo)}</td>
+          <td class="${baixo ? 'low' : 'ok'}">${baixo ? 'Comprar' : 'OK'}</td>
+          <td>
+            <button class="btn btn-small btn-blue" onclick="editarInsumo('${i.id}')">Editar</button>
+            <button class="btn btn-small btn-red" onclick="excluirInsumo('${i.id}')">Excluir</button>
+          </td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="8">Nenhuma matéria-prima cadastrada.</td></tr>';
+
+      document.getElementById('historicoInsumos').innerHTML = [...movimentosInsumos].reverse().slice(0,15).map(m => `
+        <tr>
+          <td>${new Date(m.data).toLocaleString('pt-BR')}</td>
+          <td>${m.insumo}</td>
+          <td>${m.tipo === 'entrada' ? 'Entrada' : m.tipo === 'baixa' ? 'Baixa' : 'Perda'}</td>
+          <td class="center">${m.qtd} ${m.unidade}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="4">Nenhum movimento registrado.</td></tr>';
+    }
+
+    function renderRelatorios() {
+      const data = document.getElementById('dataRelatorio').value || hojeISO();
+      const mes = data.slice(0,7);
+      const vendasDia = vendas.filter(v => v.data.slice(0,10) === data);
+      const vendasMes = vendas.filter(v => v.data.slice(0,7) === mes);
+
+      document.getElementById('relDiaTotal').textContent = moeda(vendasDia.reduce((s,v) => s + v.total, 0));
+      document.getElementById('relMesTotal').textContent = moeda(vendasMes.reduce((s,v) => s + v.total, 0));
+      document.getElementById('relMesQtd').textContent = vendasMes.length;
+
+      document.getElementById('relatorioDiario').innerHTML = vendasDia.map(v => `
+        <tr>
+          <td>${new Date(v.data).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}</td>
+          <td>${v.itens.map(i => `${i.qtd}x ${i.nome}`).join(', ')}</td>
+          <td>${v.pagamento}</td>
+          <td class="right">${moeda(v.total)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="4">Nenhuma venda neste dia.</td></tr>';
+
+      const resumo = {};
+      vendasMes.forEach(v => v.itens.forEach(i => {
+        if (!resumo[i.nome]) resumo[i.nome] = { qtd: 0, total: 0 };
+        resumo[i.nome].qtd += i.qtd;
+        resumo[i.nome].total += i.qtd * i.preco;
+      }));
+
+      document.getElementById('resumoProdutosMes').innerHTML = Object.entries(resumo).map(([nome, r]) => `
+        <tr><td>${nome}</td><td class="center">${r.qtd}</td><td class="right">${moeda(r.total)}</td></tr>
+      `).join('') || '<tr><td colspan="3">Nenhuma venda no mês selecionado.</td></tr>';
+    }
+
+    function exportarDados() {
+      const dados = { produtos, vendas, insumos, movimentosInsumos, exportadoEm: new Date().toLocaleString('pt-BR') };
+      const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'backup-padaria.json';
+      a.click();
+    }
+
+    function apagarTudo() {
+      if (!confirm('Tem certeza? Isso apaga produtos e vendas deste aparelho.')) return;
+      localStorage.removeItem('padaria_produtos');
+      localStorage.removeItem('padaria_vendas');
+      localStorage.removeItem('padaria_insumos');
+      localStorage.removeItem('padaria_movimentos_insumos');
+      localStorage.removeItem('padaria_iniciado');
+      location.reload();
+    }
+
+    function render() {
+      renderSelects();
+      renderProdutos();
+      renderEstoque();
+      renderInsumos();
+      renderCarrinho();
+      renderResumoTopo();
+      renderUltimasVendas();
+      renderRelatorios();
+    }
+
+    render();
+  </script>
+</body>
+</html>
